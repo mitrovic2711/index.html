@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+
+<html lang="sr">
+
+<head>
+
+<meta charset="UTF-8">
+
+<title>Delivery City 4.0</title>
+
+<style>
+
+body {
+
+ margin: 0;
+
+ overflow: hidden;
+
+ font-family: Arial, sans-serif;
+
+ background: #87ceeb;
+
+}
+
+#hud {
+
+ position: absolute;
+
+ top: 15px;
+
+ left: 15px;
+
+ background: #14202de8;
+
+ color: white;
+
+ padding: 18px;
+
+ border-radius: 14px;
+
+ line-height: 1.6;
+
+}
+
+#message {
+
+ position: absolute;
+
+ bottom: 25px;
+
+ width: 100%;
+
+ text-align: center;
+
+ color: white;
+
+ font-size: 20px;
+
+ text-shadow: 2px 2px 4px black;
+
+ pointer-events: none;
+
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div id="hud">
+
+<b>DELIVERY CITY 4.0</b><br>
+
+Novac: <span id="money">0</span> €<br>
+
+Pica: <span id="pizza">0</span>/1<br>
+
+Dostave: <span id="orders">0</span><br>
+
+WASD — Kretanje<br>
+
+Miš — Kamera<br>
+
+E — Preuzmi ili dostavi
+
+</div>
+
+<div id="message">
+
+Klikni na igricu za kontrolu kamere.
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+
+<script>
+
+if (!window.THREE) {
+
+ document.getElementById("message").textContent =
+
+ "3D biblioteka nije učitana. Provjeri internet.";
+
+} else {
+
+const scene = new THREE.Scene();
+
+scene.background = new THREE.Color(0x87ceeb);
+
+scene.fog = new THREE.Fog(0x87ceeb, 100, 260);
+
+const camera = new THREE.PerspectiveCamera(
+
+ 70, innerWidth / innerHeight, 0.1, 500
+
+);
+
+const renderer = new THREE.WebGLRenderer({
+
+ antialias: true
+
+});
+
+renderer.setSize(innerWidth, innerHeight);
+
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(
+
+ 0xffffff, 0x526044, 2
+
+));
+
+const sun = new THREE.DirectionalLight(0xffffff, 2);
+
+sun.position.set(50, 80, 30);
+
+scene.add(sun);
+
+function box(w,h,d,color,x,y,z,parent=scene) {
+
+ const mesh = new THREE.Mesh(
+
+  new THREE.BoxGeometry(w,h,d),
+
+  new THREE.MeshStandardMaterial({color})
+
+ );
+
+ mesh.position.set(x,y,z);
+
+ parent.add(mesh);
+
+ return mesh;
+
+}
+
+box(240,1,240,0x60964e,0,-0.5,0);
+
+for(let i=-100;i<=100;i+=40) {
+
+ box(240,0.1,12,0x353940,0,0.05,i);
+
+ box(12,0.1,240,0x353940,i,0.06,0);
+
+ for(let j=-110;j<=110;j+=8) {
+
+  box(3,0.03,0.18,0xffffff,j,0.12,i);
+
+  box(0.18,0.03,3,0xffffff,i,0.13,j);
+
+ }
+
+}
+
+const buildings = [];
+
+function building(x,z,h,color) {
+
+ box(16,h,16,color,x,h/2,z);
+
+ buildings.push({x,z});
+
+ for(let y=3;y<h-1;y+=4) {
+
+  for(let a=-5;a<=5;a+=5) {
+
+   box(2,2,0.12,0x8cc9e8,x+a,y,z+8.06);
+
+   box(2,2,0.12,0x8cc9e8,x+a,y,z-8.06);
+
+   box(0.12,2,2,0x8cc9e8,x+8.06,y,z+a);
+
+   box(0.12,2,2,0x8cc9e8,x-8.06,y,z+a);
+
+  }
+
+ }
+
+}
+
+for(let x=-80;x<=80;x+=40) {
+
+ for(let z=-80;z<=80;z+=40) {
+
+  if((x===0 && z===0) ||
+
+     (x===40 && z===40)) continue;
+
+  building(x,z,10+Math.random()*25,
+
+   new THREE.Color().setHSL(
+
+    Math.random(),0.18,0.55
+
+   ));
+
+ }
+
+}
+
+function tree(x,z) {
+
+ box(0.7,4,0.7,0x80532d,x,2,z);
+
+ const crown = new THREE.Mesh(
+
+  new THREE.SphereGeometry(2.5,12,12),
+
+  new THREE.MeshStandardMaterial({
+
+   color:0x267d37
+
+  })
+
+ );
+
+ crown.position.set(x,5,z);
+
+ scene.add(crown);
+
+}
+
+for(let i=-80;i<=80;i+=20) {
+
+ tree(i+9,-9);
+
+ tree(i+9,71);
+
+}
+
+function label(text,x,y,z) {
+
+ const canvas=document.createElement("canvas");
+
+ canvas.width=512;
+
+ canvas.height=128;
+
+ const ctx=canvas.getContext("2d");
+
+ ctx.fillStyle="#17212d";
+
+ ctx.fillRect(0,0,512,128);
+
+ ctx.fillStyle="white";
+
+ ctx.font="bold 54px Arial";
+
+ ctx.textAlign="center";
+
+ ctx.fillText(text,256,83);
+
+ const sprite=new THREE.Sprite(
+
+  new THREE.SpriteMaterial({
+
+   map:new THREE.CanvasTexture(canvas)
+
+  })
+
+ );
+
+ sprite.position.set(x,y,z);
+
+ sprite.scale.set(12,3,1);
+
+ scene.add(sprite);
+
+}
+
+building(0,0,6,0xd94d32);
+
+label("PIZZERIA",0,8,0);
+
+building(40,40,9,0x3589d4);
+
+label("DOSTAVA",40,11,40);
+
+const player=new THREE.Group();
+
+scene.add(player);
+
+player.position.set(20,0,0);
+
+box(1,1.5,0.7,0x1769d2,0,1.8,0,player);
+
+box(0.65,0.65,0.65,0xe5b38a,0,2.9,0,player);
+
+box(0.7,0.5,0.7,0x222222,0,3.1,0,player);
+
+const leg1=box(
+
+ 0.35,1,0.4,0x202735,-0.3,0.5,0,player
+
+);
+
+const leg2=box(
+
+ 0.35,1,0.4,0x202735,0.3,0.5,0,player
+
+);
+
+box(0.3,1.1,0.35,0x1769d2,-0.7,1.8,0,player);
+
+box(0.3,1.1,0.35,0x1769d2,0.7,1.8,0,player);
+
+box(1,0.9,0.5,0xe34535,0,1.9,0.6,player);
+
+let money=0, pizza=0, orders=0;
+
+try {
+
+ const save=JSON.parse(
+
+  localStorage.getItem("delivery4")
+
+ );
+
+ if(save) {
+
+  money=save.money||0;
+
+  orders=save.orders||0;
+
+ }
+
+} catch(e) {}
+
+function updateHUD() {
+
+ document.getElementById("money").textContent=money;
+
+ document.getElementById("pizza").textContent=pizza;
+
+ document.getElementById("orders").textContent=orders;
+
+}
+
+updateHUD();
+
+function marker(color,x,z) {
+
+ const mesh=new THREE.Mesh(
+
+  new THREE.TorusGeometry(3,0.2,8,40),
+
+  new THREE.MeshBasicMaterial({color})
+
+ );
+
+ mesh.rotation.x=-Math.PI/2;
+
+ mesh.position.set(x,0.3,z);
+
+ scene.add(mesh);
+
+ return mesh;
+
+}
+
+const pickup=marker(0xffff00,12,0);
+
+const destination=marker(0x00ff88,40,52);
+
+destination.visible=false;
+
+const keys={};
+
+let yaw=0;
+
+let pitch=0.4;
+
+document.addEventListener("keydown",e=>{
+
+ keys[e.key.toLowerCase()]=true;
+
+ if(e.key.toLowerCase()==="e" && !e.repeat) {
+
+  if(!pizza &&
+
+   Math.hypot(player.position.x-12,
+
+   player.position.z)<5) {
+
+   pizza=1;
+
+   pickup.visible=false;
+
+   destination.visible=true;
+
+  } else if(pizza &&
+
+   Math.hypot(player.position.x-40,
+
+   player.position.z-52)<5) {
+
+   pizza=0;
+
+   money+=10;
+
+   orders++;
+
+   pickup.visible=true;
+
+   destination.visible=false;
+
+   try {
+
+    localStorage.setItem("delivery4",
+
+     JSON.stringify({money,orders}));
+
+   } catch(e) {}
+
+  }
+
+  updateHUD();
+
+ }
+
+});
+
+document.addEventListener("keyup",e=>{
+
+ keys[e.key.toLowerCase()]=false;
+
+});
+
+window.addEventListener("blur",()=>{
+
+ for(const k in keys) keys[k]=false;
+
+});
+
+renderer.domElement.addEventListener("click",()=>{
+
+ renderer.domElement.requestPointerLock();
+
+});
+
+document.addEventListener("mousemove",e=>{
+
+ if(document.pointerLockElement===renderer.domElement) {
+
+  yaw-=e.movementX*0.003;
+
+  pitch=Math.max(0.1,Math.min(1.1,
+
+   pitch+e.movementY*0.002));
+
+ }
+
+});
+
+function blocked(x,z) {
+
+ return buildings.some(b=>
+
+  Math.abs(x-b.x)<8.7 &&
+
+  Math.abs(z-b.z)<8.7
+
+ );
+
+}
+
+const clock=new THREE.Clock();
+
+let time=0;
+
+function animate() {
+
+ requestAnimationFrame(animate);
+
+ const dt=Math.min(clock.getDelta(),0.05);
+
+ time+=dt;
+
+ let forward=0, side=0;
+
+ if(keys.w||keys.arrowup) forward++;
+
+ if(keys.s||keys.arrowdown) forward--;
+
+ if(keys.a||keys.arrowleft) side--;
+
+ if(keys.d||keys.arrowright) side++;
+
+ const dx=-Math.sin(yaw)*forward+
+
+           Math.cos(yaw)*side;
+
+ const dz=-Math.cos(yaw)*forward-
+
+           Math.sin(yaw)*side;
+
+ const length=Math.hypot(dx,dz);
+
+ if(length>0) {
+
+  const speed=12*dt;
+
+  const nx=player.position.x+dx/length*speed;
+
+  const nz=player.position.z+dz/length*speed;
+
+  if(!blocked(nx,player.position.z))
+
+   player.position.x=Math.max(-115,Math.min(115,nx));
+
+  if(!blocked(player.position.x,nz))
+
+   player.position.z=Math.max(-115,Math.min(115,nz));
+
+    player.rotation.y = Math.atan2(dx, dz);
+  leg1.rotation.x = Math.sin(time * 12) * 0.5;
+  leg2.rotation.x = -Math.sin(time * 12) * 0.5;
+ } else {
+  leg1.rotation.x = 0;
+  leg2.rotation.x = 0;
+ }
+
+ camera.position.set(
+  player.position.x + Math.sin(yaw) * 10,
+  player.position.y + 3 + pitch * 10,
+  player.position.z + Math.cos(yaw) * 10
+ );
+
+ camera.lookAt(
+  player.position.x,
+  player.position.y + 2,
+  player.position.z
+ );
+
+ renderer.render(scene, camera);
+}
+
+window.addEventListener("resize", () => {
+ camera.aspect = innerWidth / innerHeight;
+ camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth, innerHeight);
+});
+
+document.title = "Delivery City 5.0";
+document.querySelector("#hud b").textContent =
+ "DELIVERY CITY 5.0";
+
+let scooterOwned = false;
+let riding = false;
+
+try {
+ scooterOwned =
+ localStorage.getItem("scooterOwned") === "true";
+} catch(e) {}
+
+building(40,0,7,0xf2a526);
+label("SKUTERI 50 EUR",40,9,0);
+marker(0xff9900,28,0);
+
+const scooter = new THREE.Group();
+player.add(scooter);
+
+box(0.8,0.4,2.4,0xe53935,0,0.65,0,scooter);
+box(0.65,0.25,1,0x222222,0,1.1,0.4,scooter);
+box(0.15,1.3,0.15,0x888888,0,1.1,-0.9,scooter);
+box(1,0.15,0.15,0x222222,0,1.8,-0.9,scooter);
+
+for(const z of [-0.9,0.9]) {
+ const wheel = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.4,0.4,0.25,24),
+  new THREE.MeshStandardMaterial({color:0x222222})
+ );
+ wheel.rotation.z = Math.PI/2;
+ wheel.position.set(0,0.4,z);
+ scooter.add(wheel);
+}
+scooter.visible = false;
+
+const info = document.createElement("div");
+document.getElementById("hud").appendChild(info);
+
+function scooterHUD() {
+ info.textContent = scooterOwned
+ ? (riding ? "Skuter: Vozis | F - Sidji" :
+ "Skuter: Kupljen | F - Vozi")
+ : "B - Kupi skuter (50 EUR)";
+}
+scooterHUD();
+
+document.addEventListener("keydown", e => {
+ if(e.repeat) return;
+ const key = e.key.toLowerCase();
+
+ if(key === "b" && !scooterOwned) {
+  if(Math.hypot(player.position.x-28,
+   player.position.z)>5) {
+   alert("Pridji narandzastom krugu kod prodavnice.");
+  } else if(money<50) {
+   alert("Potrebno je 50 EUR.");
+  } else {
+   money-=50;
+   scooterOwned=true;
+   try {
+    localStorage.setItem("scooterOwned","true");
+    localStorage.setItem("delivery4",
+     JSON.stringify({money,orders}));
+   } catch(e) {}
+   updateHUD();
+   scooterHUD();
+  }
+ }
+
+ if(key==="f" && scooterOwned) {
+  riding=!riding;
+  scooter.visible=riding;
+  scooterHUD();
+ }
+});
+
+const normalDelta = clock.getDelta.bind(clock);
+clock.getDelta = function() {
+ return normalDelta() * (riding ? 2.5 : 1);
+};
+
+document.title = "Delivery City 6.0";
+document.querySelector("#hud b").textContent =
+ "DELIVERY CITY 6.0";
+
+box(400,1,400,0x60964e,0,-0.55,0);
+
+for(let i=-180;i<=180;i+=40) {
+ box(400,0.1,12,0x353940,0,0.01,i);
+ box(12,0.1,400,0x353940,i,0.02,0);
+}
+
+for(let x=-160;x<=160;x+=40) {
+ for(let z=-160;z<=160;z+=40) {
+  if(Math.abs(x)<=100 &&
+     Math.abs(z)<=100) continue;
+  building(x,z,12+Math.random()*25,
+   new THREE.Color().setHSL(
+    Math.random(),0.2,0.55
+   ));
+ }
+}
+
+const map6=document.createElement("canvas");
+map6.width=180;
+map6.height=180;
+map6.style.cssText=
+ "position:fixed;right:15px;top:15px;"+
+ "border:3px solid white;border-radius:15px;"+
+ "z-index:10;background:#203329;";
+document.body.appendChild(map6);
+const m6=map6.getContext("2d");
+
+function drawMap6(){
+ m6.fillStyle="#294b35";
+ m6.fillRect(0,0,180,180);
+ m6.fillStyle="#777777";
+ for(let i=-180;i<=180;i+=40){
+  let p=90+i*0.45;
+  m6.fillRect(p-3,0,6,180);
+  m6.fillRect(0,p-3,180,6);
+ }
+ m6.fillStyle="#aaaaaa";
+ for(const b of buildings){
+  m6.fillRect(86+b.x*0.45,
+   86+b.z*0.45,8,8);
+ }
+ function dot(x,z,color){
+  m6.fillStyle=color;
+  m6.beginPath();
+  m6.arc(90+x*0.45,90+z*0.45,
+   4,0,Math.PI*2);
+  m6.fill();
+ }
+ if(!pizza) dot(12,0,"yellow");
+ if(pizza) dot(40,52,"lime");
+ dot(28,0,"orange");
+ dot(player.position.x,
+  player.position.z,"white");
+}
+
+let paused6=true;
+let started6=false;
+
+const pause6=document.createElement("button");
+pause6.textContent="Ⅱ";
+pause6.style.cssText=
+ "position:fixed;right:15px;top:210px;"+
+ "font-size:28px;padding:10px 20px;"+
+ "border:0;border-radius:12px;"+
+ "cursor:pointer;z-index:11;";
+document.body.appendChild(pause6);
+
+const menu6=document.createElement("div");
+menu6.style.cssText=
+ "position:fixed;inset:0;z-index:100;"+
+ "background:rgba(10,20,35,.88);"+
+ "display:flex;flex-direction:column;"+
+ "align-items:center;justify-content:center;"+
+ "gap:15px;color:white;font-family:Arial;";
+
+menu6.innerHTML=`
+ <h1 style="font-size:48px;color:#70e8ff">
+ DELIVERY CITY 6.0</h1>
+ <button id="new6">Start New Game</button>
+ <button id="continue6">Continue Game</button>
+ <button id="save6">Save Game</button>
+ <button id="settings6">Settings</button>
+ <p id="status6"></p>
+`;
+
+document.body.appendChild(menu6);
+
+menu6.querySelectorAll("button").forEach(b=>{
+ b.style.cssText=
+ "width:240px;padding:15px;font-size:20px;"+
+ "border:0;border-radius:12px;"+
+ "background:#1769d2;color:white;"+
+ "cursor:pointer;";
+});
+
+function saveGame6(){
+ try{
+  localStorage.setItem("delivery4",
+   JSON.stringify({money,orders}));
+  localStorage.setItem("scooterOwned",
+   String(scooterOwned));
+  document.getElementById("status6")
+   .textContent="Game saved!";
+ }catch(e){
+  document.getElementById("status6")
+   .textContent="Saving unavailable.";
+ }
+}
+
+function resume6(){
+ paused6=false;
+ started6=true;
+ menu6.style.display="none";
+ for(const k in keys) keys[k]=false;
+}
+
+function openMenu6(){
+ paused6=true;
+ for(const k in keys) keys[k]=false;
+ if(document.pointerLockElement)
+  document.exitPointerLock();
+ menu6.style.display="flex";
+}
+
+document.getElementById("new6").onclick=()=>{
+ if(!confirm("Start a new game?")) return;
+ money=0;
+ orders=0;
+ pizza=0;
+ scooterOwned=false;
+ riding=false;
+ scooter.visible=false;
+ pickup.visible=true;
+ destination.visible=false;
+ player.position.set(20,0,0);
+ updateHUD();
+ scooterHUD();
+ saveGame6();
+ resume6();
+};
+
+document.getElementById("continue6")
+ .onclick=resume6;
+
+document.getElementById("save6")
+ .onclick=saveGame6;
+
+document.getElementById("settings6")
+ .onclick=()=>{
+ let quality=confirm(
+ "OK = High graphics. Cancel = Low graphics."
+ );
+ renderer.setPixelRatio(quality?
+  Math.min(devicePixelRatio,2):1);
+};
+
+pause6.onclick=openMenu6;
+
+document.addEventListener("keydown",e=>{
+ if(paused6){
+  e.stopImmediatePropagation();
+  for(const k in keys) keys[k]=false;
+ }else if(e.key.toLowerCase()==="p"){
+  openMenu6();
+ }
+},true);
+
+const delta6=clock.getDelta.bind(clock);
+clock.getDelta=function(){
+ const d=delta6();
+ return paused6?0:d;
+};
+
+const render6=renderer.render.bind(renderer);
+renderer.render=function(s,c){
+ render6(s,c);
+ drawMap6();
+};animate();
+}
+</script>
+</body>
+</html>
